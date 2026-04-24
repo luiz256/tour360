@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>360° Tour Portfolio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0a0f; --surface: #13131a; --surface2: #1c1c28;
+    --border: rgba(255,255,255,0.08); --accent: #7c5cfc; --accent2: #c084fc;
+    --text: #f0eeff; --muted: #8882a8; --gold: #f0c060;
+    --danger: #f05c5c; --success: #50dba4;
+  }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+  .header { display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 2rem; border-bottom: 1px solid var(--border); backdrop-filter: blur(20px); background: rgba(10,10,15,0.85); position: sticky; top: 0; z-index: 100; }
+  .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.4rem; letter-spacing: -0.03em; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .logo span { color: var(--text); -webkit-text-fill-color: var(--text); }
+  .nav-tabs { display: flex; gap: 4px; background: var(--surface); border-radius: 10px; padding: 4px; }
+  .nav-tab { padding: 0.45rem 1.1rem; border-radius: 7px; border: none; font-family: 'Inter', sans-serif; font-size: 0.85rem; font-weight: 500; cursor: pointer; transition: all 0.2s; background: transparent; color: var(--muted); }
+  .nav-tab.active { background: var(--accent); color: white; }
+  .nav-tab:hover:not(.active) { background: var(--surface2); color: var(--text); }
+  .main { padding: 2rem; max-width: 1400px; margin: 0 auto; }
+  .page { display: none; animation: fadeIn 0.3s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .hero { text-align: center; padding: 4rem 2rem 3rem; }
+  .hero-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(124,92,252,0.15); border: 1px solid rgba(124,92,252,0.3); border-radius: 50px; padding: 6px 16px; font-size: 0.8rem; color: var(--accent2); margin-bottom: 1.5rem; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; }
+  .hero h1 { font-family: 'Syne', sans-serif; font-size: clamp(2.5rem, 5vw, 4.5rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; margin-bottom: 1rem; }
+  .hero h1 .gradient { background: linear-gradient(135deg, var(--accent), var(--accent2), var(--gold)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .hero p { font-size: 1.1rem; color: var(--muted); max-width: 500px; margin: 0 auto 2.5rem; line-height: 1.7; font-weight: 300; }
+  .gallery-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+  .gallery-title { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 700; }
+  .count-badge { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 4px 12px; font-size: 0.8rem; color: var(--muted); }
+  .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.2rem; }
+  .tour-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; cursor: pointer; transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s; position: relative; }
+  .tour-card:hover { transform: translateY(-4px); border-color: rgba(124,92,252,0.4); box-shadow: 0 20px 40px rgba(124,92,252,0.15); }
+  .tour-thumb { width: 100%; height: 180px; object-fit: cover; display: block; }
+  .tour-thumb-placeholder { width: 100%; height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(135deg, #1c1c28, #2a1a4a); color: var(--muted); gap: 8px; font-size: 0.85rem; }
+  .sphere-icon { width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+  .play-overlay { position: absolute; top: 0; left: 0; right: 0; height: 180px; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; }
+  .tour-card:hover .play-overlay { opacity: 1; }
+  .play-btn-overlay { width: 56px; height: 56px; border-radius: 50%; background: rgba(124,92,252,0.9); display: flex; align-items: center; justify-content: center; }
+  .tour-info { padding: 1rem 1.1rem; }
+  .tour-name { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tour-meta { font-size: 0.78rem; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .tour-tag { background: rgba(124,92,252,0.15); border: 1px solid rgba(124,92,252,0.25); border-radius: 4px; padding: 2px 8px; font-size: 0.7rem; color: var(--accent2); }
+  .tour-actions { padding: 0 1.1rem 1rem; display: flex; gap: 8px; }
+  .btn-sm { padding: 6px 14px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 0.78rem; cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.2s; display: flex; align-items: center; gap: 5px; }
+  .btn-sm:hover { background: var(--surface2); color: var(--text); border-color: rgba(255,255,255,0.15); }
+  .btn-sm.danger:hover { border-color: var(--danger); color: var(--danger); }
+  .empty-state { grid-column: 1 / -1; text-align: center; padding: 5rem 2rem; color: var(--muted); }
+  .empty-state .big-icon { font-size: 4rem; margin-bottom: 1rem; display: block; }
+  .empty-state h3 { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--text); }
+  .upload-container { max-width: 680px; margin: 2rem auto; }
+  .upload-zone { border: 2px dashed rgba(124,92,252,0.4); border-radius: 20px; padding: 4rem 2rem; text-align: center; cursor: pointer; transition: all 0.2s; background: rgba(124,92,252,0.04); position: relative; }
+  .upload-zone:hover, .upload-zone.drag-over { border-color: var(--accent); background: rgba(124,92,252,0.08); }
+  .upload-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .upload-icon { width: 72px; height: 72px; border-radius: 50%; background: linear-gradient(135deg, rgba(124,92,252,0.2), rgba(192,132,252,0.2)); display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem; font-size: 2rem; border: 1px solid rgba(124,92,252,0.3); }
+  .upload-zone h3 { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .upload-zone p { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+  .form-group { margin-bottom: 1.2rem; }
+  .form-label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.5rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .form-input { width: 100%; padding: 0.7rem 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'Inter', sans-serif; font-size: 0.95rem; outline: none; transition: border-color 0.2s; }
+  .form-input:focus { border-color: rgba(124,92,252,0.6); }
+  .btn-primary { width: 100%; padding: 0.85rem; border-radius: 12px; border: none; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; cursor: pointer; transition: opacity 0.2s, transform 0.1s; margin-top: 0.5rem; }
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-primary:active { transform: scale(0.99); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .preview-img { width: 100%; height: 200px; object-fit: cover; border-radius: 12px; margin-bottom: 1.2rem; border: 1px solid var(--border); }
+  .viewer-overlay { position: fixed; inset: 0; background: #000; z-index: 1000; display: none; flex-direction: column; }
+  .viewer-overlay.open { display: flex; }
+  .viewer-header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.5rem; position: absolute; top: 0; left: 0; right: 0; z-index: 10; background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent); }
+  .viewer-title { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; }
+  .viewer-controls { display: flex; gap: 8px; }
+  .ctrl-btn { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.15); color: white; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(10px); font-size: 1rem; transition: background 0.2s; }
+  .ctrl-btn:hover { background: rgba(255,255,255,0.22); }
+  #viewer-canvas { width: 100%; height: 100%; display: block; }
+  .viewer-hint { position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.15); border-radius: 50px; padding: 8px 20px; font-size: 0.8rem; color: rgba(255,255,255,0.7); backdrop-filter: blur(10px); display: flex; align-items: center; gap: 8px; animation: fadeOut 0.5s ease 3s forwards; }
+  @keyframes fadeOut { to { opacity: 0; pointer-events: none; } }
+  .toast { position: fixed; bottom: 2rem; right: 2rem; background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.5rem; z-index: 2000; display: flex; align-items: center; gap: 10px; font-size: 0.9rem; transform: translateY(20px); opacity: 0; transition: all 0.3s; pointer-events: none; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-left: 3px solid var(--success); }
+  .toast.error { border-left: 3px solid var(--danger); }
+  .info-box { background: rgba(124,92,252,0.08); border: 1px solid rgba(124,92,252,0.2); border-radius: 12px; padding: 1rem 1.2rem; font-size: 0.85rem; color: var(--muted); line-height: 1.6; margin-top: 1rem; display: flex; gap: 10px; align-items: flex-start; }
+  .info-box strong { color: var(--accent2); display: block; margin-bottom: 4px; font-size: 0.9rem; }
+  .tips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; margin-top: 2rem; }
+  .tip-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem; }
+  .tip-icon { font-size: 1.6rem; margin-bottom: 0.7rem; display: block; }
+  .tip-title { font-family: 'Syne', sans-serif; font-size: 0.95rem; font-weight: 700; margin-bottom: 0.3rem; }
+  .tip-text { font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+  .settings-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; margin-bottom: 1rem; max-width: 600px; }
+  .settings-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
+  .setting-row { display: flex; align-items: center; justify-content: space-between; padding: 0.7rem 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-label { font-size: 0.9rem; font-weight: 500; }
+  .setting-desc { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+  .toggle { width: 44px; height: 24px; background: var(--surface2); border-radius: 50px; border: 1px solid var(--border); cursor: pointer; position: relative; transition: background 0.2s; flex-shrink: 0; }
+  .toggle.on { background: var(--accent); border-color: var(--accent); }
+  .toggle::after { content: ''; width: 18px; height: 18px; background: white; border-radius: 50%; position: absolute; top: 2px; left: 2px; transition: left 0.2s; }
+  .toggle.on::after { left: 22px; }
+  .stats-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.1rem; }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .stat-label { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">360°<span>Tour</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('gallery',this)">🏠 Galeria</button>
+    <button class="nav-tab" onclick="showPage('upload',this)">⬆ Upload</button>
+    <button class="nav-tab" onclick="showPage('settings',this)">⚙ Config</button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="page active" id="page-gallery">
+    <div class="hero">
+      <div class="hero-badge">✦ Tour Virtual Imersivo</div>
+      <h1>Seu portfólio de<br><span class="gradient">fotos 360°</span></h1>
+      <p>Experimente tours virtuais completos com navegação panorâmica. Clique em qualquer tour para entrar.</p>
+    </div>
+    <div class="stats-row" id="stats-row" style="display:none;">
+      <div class="stat-card"><div class="stat-value" id="stat-tours">0</div><div class="stat-label">Tours ativos</div></div>
+      <div class="stat-card"><div class="stat-value" id="stat-size">0 MB</div><div class="stat-label">Tamanho total</div></div>
+    </div>
+    <div class="gallery-header">
+      <div class="gallery-title">Tours Disponíveis</div>
+      <div class="count-badge" id="tour-count">0 tours</div>
+    </div>
+    <div class="gallery-grid" id="gallery-grid">
+      <div class="empty-state">
+        <span class="big-icon">🌐</span>
+        <h3>Nenhum tour ainda</h3>
+        <p>Vá para <strong>Upload</strong> e adicione sua primeira foto 360°.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" id="page-upload">
+    <div class="upload-container">
+      <div class="gallery-title" style="margin-bottom:1.5rem;">Adicionar Tour 360°</div>
+      <div class="upload-zone" id="drop-zone">
+        <input type="file" id="file-input" accept="image/*" onchange="handleFileSelect(event)">
+        <div class="upload-icon">🌐</div>
+        <h3>Arraste sua foto 360° aqui</h3>
+        <p>ou clique para selecionar o arquivo<br>JPG, PNG ou WebP — recomendado proporção 2:1</p>
+        <button class="btn-primary" style="width:auto;padding:0.6rem 1.5rem;font-size:0.9rem;" onclick="event.stopPropagation();document.getElementById('file-input').click()">Selecionar arquivo</button>
+      </div>
+      <img id="preview-img" class="preview-img" style="display:none;" alt="Preview">
+      <div style="margin-top:1.5rem;">
+        <div class="form-group"><label class="form-label">Nome do Tour</label><input type="text" class="form-input" id="tour-name" placeholder="Ex: Sala de Estar - Casa Moderna"></div>
+        <div class="form-group"><label class="form-label">Localização</label><input type="text" class="form-input" id="tour-location" placeholder="Ex: São Paulo, SP"></div>
+        <div class="form-group">
+          <label class="form-label">Categoria</label>
+          <select class="form-input" id="tour-category">
+            <option value="Residencial">🏠 Residencial</option>
+            <option value="Comercial">🏢 Comercial</option>
+            <option value="Hotelaria">🏨 Hotelaria</option>
+            <option value="Restaurante">🍽 Restaurante</option>
+            <option value="Evento">🎉 Evento</option>
+            <option value="Natureza">🌿 Natureza</option>
+            <option value="Outro">📍 Outro</option>
+          </select>
+        </div>
+        <button class="btn-primary" id="save-btn" onclick="saveTour()" disabled>Publicar Tour 360°</button>
+      </div>
+      <div class="info-box"><span style="font-size:1.2rem;flex-shrink:0;">💡</span><div><strong>Dicas para fotos 360°</strong>Use câmeras como Insta360, Ricoh Theta ou imagens equiretangulares com proporção 2:1 (ex: 4096×2048px).</div></div>
+      <div class="tips-grid">
+        <div class="tip-card"><span class="tip-icon">🎥</span><div class="tip-title">Câmeras recomendadas</div><div class="tip-text">Insta360, Ricoh Theta, GoPro Max</div></div>
+        <div class="tip-card"><span class="tip-icon">📐</span><div class="tip-title">Proporção ideal</div><div class="tip-text">Imagens equiretangulares 2:1. Ex: 8000×4000px</div></div>
+        <div class="tip-card"><span class="tip-icon">🔆</span><div class="tip-title">Iluminação</div><div class="tip-text">Boa iluminação ambiente, evite contra-luz</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" id="page-settings">
+    <div style="max-width:600px;">
+      <div class="gallery-title" style="margin-bottom:1.5rem;">Configurações</div>
+      <div class="settings-card">
+        <div class="settings-title">⚡ Experiência do Viewer</div>
+        <div class="setting-row"><div><div class="setting-label">Auto-rotação</div><div class="setting-desc">Gira automaticamente ao abrir</div></div><div class="toggle on" id="toggle-autorotate" onclick="this.classList.toggle('on')"></div></div>
+        <div class="setting-row"><div><div class="setting-label">Zoom com scroll</div><div class="setting-desc">Permitir zoom com scroll do mouse</div></div><div class="toggle on" id="toggle-zoom" onclick="this.classList.toggle('on')"></div></div>
+        <div class="setting-row"><div><div class="setting-label">Tela cheia automática</div><div class="setting-desc">Entrar em tela cheia ao abrir tour</div></div><div class="toggle" id="toggle-fullscreen" onclick="this.classList.toggle('on')"></div></div>
+      </div>
+      <div class="settings-card">
+        <div class="settings-title">🗄 Dados</div>
+        <div class="setting-row"><div><div class="setting-label">Tours salvos</div><div class="setting-desc" id="storage-info">Calculando...</div></div><button class="btn-sm danger" onclick="confirmClear()">Limpar tudo</button></div>
+      </div>
+      <div class="info-box"><span style="font-size:1.2rem;flex-shrink:0;">🔒</span><div><strong>Armazenamento local</strong>Os tours são salvos no seu navegador via IndexedDB.</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="viewer-overlay" id="viewer-overlay">
+  <div class="viewer-header">
+    <div class="viewer-title" id="viewer-title">Tour Virtual</div>
+    <div class="viewer-controls">
+      <div class="ctrl-btn" onclick="toggleFullscreen()">⛶</div>
+      <div class="ctrl-btn" onclick="closeViewer()">✕</div>
+    </div>
+  </div>
+  <canvas id="viewer-canvas"></canvas>
+  <div class="viewer-hint" id="viewer-hint">🖱 Arraste para explorar · Scroll para zoom</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let tours = [];
+let currentFile = null;
+const DB_NAME = 'tour360db';
+let db;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = e => { const d = e.target.result; if (!d.objectStoreNames.contains('tours')) d.createObjectStore('tours', { keyPath: 'id' }); };
+    req.onsuccess = e => { db = e.target.result; resolve(db); };
+    req.onerror = () => reject(req.error);
+  });
+}
+function dbGetAll() { return new Promise((res, rej) => { const req = db.transaction('tours','readonly').objectStore('tours').getAll(); req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); }); }
+function dbPut(item) { return new Promise((res, rej) => { const req = db.transaction('tours','readwrite').objectStore('tours').put(item); req.onsuccess = () => res(); req.onerror = () => rej(req.error); }); }
+function dbDelete(id) { return new Promise((res, rej) => { const req = db.transaction('tours','readwrite').objectStore('tours').delete(id); req.onsuccess = () => res(); req.onerror = () => rej(req.error); }); }
+function dbClear() { return new Promise((res, rej) => { const req = db.transaction('tours','readwrite').objectStore('tours').clear(); req.onsuccess = () => res(); req.onerror = () => rej(req.error); }); }
+
+async function init() { await openDB(); tours = await dbGetAll(); renderGallery(); updateStats(); setupDragDrop(); }
+
+function showPage(p, btn) {
+  document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('page-' + p).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (p === 'settings') updateStorageInfo();
+}
+
+function renderGallery() {
+  const grid = document.getElementById('gallery-grid');
+  document.getElementById('tour-count').textContent = tours.length + ' tour' + (tours.length !== 1 ? 's' : '');
+  document.getElementById('stats-row').style.display = tours.length > 0 ? 'grid' : 'none';
+  if (tours.length === 0) { grid.innerHTML = '<div class="empty-state"><span class="big-icon">🌐</span><h3>Nenhum tour ainda</h3><p>Vá para <strong>Upload</strong> e adicione sua primeira foto 360°.</p></div>'; return; }
+  grid.innerHTML = tours.map(t => `<div class="tour-card" onclick="openViewer('${t.id}')">${t.thumbnail ? `<img class="tour-thumb" src="${t.thumbnail}" alt="${t.name}">` : `<div class="tour-thumb-placeholder"><div class="sphere-icon">🌐</div><span>${t.name}</span></div>`}<div class="play-overlay"><div class="play-btn-overlay">▶</div></div><div class="tour-info"><div class="tour-name">${t.name}</div><div class="tour-meta"><span class="tour-tag">${t.category}</span>${t.location ? `<span>📍 ${t.location}</span>` : ''}</div></div><div class="tour-actions" onclick="event.stopPropagation()"><button class="btn-sm" onclick="openViewer('${t.id}')">▶ Entrar</button><button class="btn-sm danger" onclick="deleteTour('${t.id}')">🗑</button></div></div>`).join('');
+}
+
+function updateStats() {
+  document.getElementById('stat-tours').textContent = tours.length;
+  document.getElementById('stat-size').textContent = (tours.reduce((s,t)=>s+(t.imageSize||0),0)/1024/1024).toFixed(1) + ' MB';
+}
+
+function setupDragDrop() {
+  const zone = document.getElementById('drop-zone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag-over'); const f = e.dataTransfer.files[0]; if (f && f.type.startsWith('image/')) processFile(f); });
+}
+
+function handleFileSelect(e) { const f = e.target.files[0]; if (f) processFile(f); }
+
+function processFile(file) {
+  currentFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const preview = document.getElementById('preview-img');
+    preview.src = e.target.result; preview.style.display = 'block';
+    const ni = document.getElementById('tour-name');
+    if (!ni.value) ni.value = file.name.replace(/\.[^.]+$/,'').replace(/[-_]/g,' ');
+    document.getElementById('save-btn').disabled = false;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveTour() {
+  if (!currentFile) return;
+  const name = document.getElementById('tour-name').value || 'Tour sem nome';
+  const location = document.getElementById('tour-location').value;
+  const category = document.getElementById('tour-category').value;
+  const btn = document.getElementById('save-btn');
+  btn.disabled = true; btn.textContent = 'Processando...';
+  try {
+    const imageData = await readFileAsDataURL(currentFile);
+    const thumbnail = await createThumbnail(imageData);
+    const tour = { id: 'tour_' + Date.now(), name, location, category, imageData, thumbnail, imageSize: currentFile.size, createdAt: new Date().toISOString() };
+    await dbPut(tour); tours.push(tour); renderGallery(); updateStats();
+    showToast('✅ Tour publicado com sucesso!', 'success');
+    currentFile = null; document.getElementById('file-input').value = '';
+    document.getElementById('preview-img').style.display = 'none';
+    document.getElementById('tour-name').value = ''; document.getElementById('tour-location').value = '';
+    btn.textContent = 'Publicar Tour 360°';
+    setTimeout(() => showPage('gallery', document.querySelector('.nav-tab')), 1000);
+  } catch(err) { showToast('❌ Erro: ' + err.message, 'error'); btn.disabled = false; btn.textContent = 'Publicar Tour 360°'; }
+}
+
+function readFileAsDataURL(file) { return new Promise((res,rej) => { const r = new FileReader(); r.onload = e => res(e.target.result); r.onerror = () => rej(new Error('Falha ao ler')); r.readAsDataURL(file); }); }
+function createThumbnail(dataUrl) { return new Promise(res => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); const s = Math.min(600/img.width,300/img.height,1); c.width = img.width*s; c.height = img.height*s; c.getContext('2d').drawImage(img,0,0,c.width,c.height); res(c.toDataURL('image/jpeg',0.7)); }; img.onerror = () => res(null); img.src = dataUrl; }); }
+
+async function deleteTour(id) { if (!confirm('Excluir este tour?')) return; await dbDelete(id); tours = tours.filter(t=>t.id!==id); renderGallery(); updateStats(); showToast('🗑 Tour excluído','success'); }
+async function confirmClear() { if (!confirm('Apagar TODOS os tours?')) return; await dbClear(); tours = []; renderGallery(); updateStats(); showToast('🗑 Todos os tours removidos','success'); }
+
+let renderer, scene, camera, sphere;
+let isDragging=false, prevMouse={x:0,y:0};
+let targetLon=0, targetLat=0, lon=0, lat=0;
+let autoRotate=true, animFrameId=null;
+
+async function openViewer(id) {
+  const tour = tours.find(t=>t.id===id); if (!tour) return;
+  document.getElementById('viewer-title').textContent = tour.name + (tour.location ? ' · '+tour.location : '');
+  document.getElementById('viewer-overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  const hint = document.getElementById('viewer-hint');
+  hint.style.animation = 'none'; hint.style.opacity = '1';
+  setTimeout(() => { hint.style.animation = 'fadeOut 0.5s ease 3s forwards'; }, 50);
+  if (document.getElementById('toggle-fullscreen').classList.contains('on')) document.getElementById('viewer-overlay').requestFullscreen && document.getElementById('viewer-overlay').requestFullscreen();
+  await initThreeViewer(tour.imageData);
+}
+
+function closeViewer() {
+  document.getElementById('viewer-overlay').classList.remove('open');
+  document.body.style.overflow = '';
+  if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
+  if (renderer) { renderer.dispose(); renderer = null; scene = null; }
+  if (document.fullscreenElement) document.exitFullscreen();
+}
+
+async function initThreeViewer(imageDataUrl) {
+  if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
+  if (renderer) renderer.dispose();
+  const canvas = document.getElementById('viewer-canvas');
+  const W = window.innerWidth, H = window.innerHeight;
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(W, H);
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(75, W/H, 0.1, 1000);
+  camera.position.set(0,0,0.1);
+  lon=0; lat=0; targetLon=0; targetLat=0;
+  const texture = new THREE.TextureLoader().load(imageDataUrl);
+  texture.minFilter = THREE.LinearFilter;
+  const geo = new THREE.SphereGeometry(500, 60, 40);
+  geo.scale(-1,1,1);
+  sphere = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: texture }));
+  scene.add(sphere);
+  autoRotate = document.getElementById('toggle-autorotate').classList.contains('on');
+  canvas.addEventListener('mousedown', e => { isDragging=true; autoRotate=false; prevMouse={x:e.clientX,y:e.clientY}; });
+  canvas.addEventListener('mousemove', e => { if (!isDragging) return; targetLon -= (e.clientX-prevMouse.x)*0.2; targetLat += (e.clientY-prevMouse.y)*0.2; prevMouse={x:e.clientX,y:e.clientY}; });
+  canvas.addEventListener('mouseup', () => isDragging=false);
+  if (document.getElementById('toggle-zoom').classList.contains('on')) {
+    canvas.addEventListener('wheel', e => { e.preventDefault(); camera.fov = Math.max(30,Math.min(120,camera.fov+e.deltaY*0.05)); camera.updateProjectionMatrix(); }, { passive: false });
+  }
+  let lt=null;
+  canvas.addEventListener('touchstart', e => { e.preventDefault(); lt={x:e.touches[0].clientX,y:e.touches[0].clientY}; isDragging=true; autoRotate=false; }, {passive:false});
+  canvas.addEventListener('touchmove', e => { e.preventDefault(); if(!lt) return; targetLon-=(e.touches[0].clientX-lt.x)*0.2; targetLat+=(e.touches[0].clientY-lt.y)*0.2; lt={x:e.touches[0].clientX,y:e.touches[0].clientY}; }, {passive:false});
+  canvas.addEventListener('touchend', () => isDragging=false);
+  window.addEventListener('resize', () => { if(!renderer) return; renderer.setSize(window.innerWidth,window.innerHeight); camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); });
+  animate();
+}
+
+function animate() {
+  animFrameId = requestAnimationFrame(animate);
+  if (autoRotate && !isDragging) targetLon += 0.05;
+  lon += (targetLon-lon)*0.08; lat += (targetLat-lat)*0.08;
+  lat = Math.max(-85,Math.min(85,lat));
+  const phi = THREE.MathUtils.degToRad(90-lat), theta = THREE.MathUtils.degToRad(lon);
+  camera.lookAt(new THREE.Vector3(500*Math.sin(phi)*Math.cos(theta), 500*Math.cos(phi), 500*Math.sin(phi)*Math.sin(theta)));
+  renderer.render(scene, camera);
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) document.getElementById('viewer-overlay').requestFullscreen && document.getElementById('viewer-overlay').requestFullscreen();
+  else document.exitFullscreen && document.exitFullscreen();
+}
+
+function updateStorageInfo() {
+  const total = tours.reduce((s,t)=>s+(t.imageSize||0),0);
+  document.getElementById('storage-info').textContent = `${tours.length} tour${tours.length!==1?'s':''} · ${(total/1024/1024).toFixed(1)} MB usados`;
+}
+
+let toastTimer;
+function showToast(msg, type='success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = 'toast '+type+' show';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+init();
+</script>
+</body>
+</html>
